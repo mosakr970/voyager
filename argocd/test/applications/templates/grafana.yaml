@@ -1,0 +1,86 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: grafana
+    targetRevision: "8.*"
+    helm:
+      values: |
+        nodeSelector:
+          pool: monitoring
+        tolerations:
+          - key: dedicated
+            value: monitoring
+            effect: NoSchedule
+        service:
+          type: LoadBalancer
+          annotations:
+            networking.gke.io/load-balancer-type: Internal
+        persistence:
+          enabled: true
+          size: 5Gi
+        adminPassword: "CHANGE_ME_use_external_secret"
+        datasources:
+          datasources.yaml:
+            apiVersion: 1
+            datasources:
+              - name: Prometheus
+                type: prometheus
+                url: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+                isDefault: true
+                access: proxy
+              - name: Loki
+                type: loki
+                url: http://loki.monitoring.svc:3100
+                access: proxy
+              - name: Google Cloud Monitoring
+                type: stackdriver
+                access: proxy
+                jsonData:
+                  authenticationType: gce
+        dashboardProviders:
+          dashboardproviders.yaml:
+            apiVersion: 1
+            providers:
+              - name: default
+                orgId: 1
+                folder: ''
+                type: file
+                disableDeletion: false
+                editable: true
+                options:
+                  path: /var/lib/grafana/dashboards/default
+        dashboards:
+          default:
+            kubernetes-cluster:
+              gnetId: 6417
+              revision: 1
+              datasource: Prometheus
+            kubernetes-pods:
+              gnetId: 6336
+              revision: 1
+              datasource: Prometheus
+            postgres:
+              gnetId: 9628
+              revision: 7
+              datasource: Prometheus
+            loki-logs:
+              gnetId: 13639
+              revision: 2
+              datasource: Loki
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

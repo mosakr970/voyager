@@ -1,0 +1,5 @@
+apiVersion: v2
+name: voyager-test-app
+description: App of Apps for test environment
+version: 1.0.0
+type: application
