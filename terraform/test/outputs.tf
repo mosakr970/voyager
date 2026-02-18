@@ -39,3 +39,8 @@ output "loki_sa_email" {
     description = "Loki workload identity SA email"
     value       = google_service_account.loki.email
 }
+
+output "external_dns_sa_email" {
+    description = "ExternalDNS workload identity SA email"
+    value       = google_service_account.external_dns.email
+}

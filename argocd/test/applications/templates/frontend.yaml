@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://gitlab.com/sakr970/voyager-gitlab.git
-    path: sample-app/frontend/helm
+    path: sample-app-main/frontend/helm
     targetRevision: main
     helm:
       valueFiles:

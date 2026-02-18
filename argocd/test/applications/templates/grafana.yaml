@@ -26,7 +26,7 @@ spec:
         persistence:
           enabled: true
           size: 5Gi
-        adminPassword: "CHANGE_ME_use_external_secret"
+        adminPassword: "CHANGE_ME_use_external_secret"                      ## This will be overridden by the admin password in the grafana-admin-credentials secret created by ExternalSecret
         datasources:
           datasources.yaml:
             apiVersion: 1

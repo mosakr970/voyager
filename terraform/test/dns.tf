@@ -56,20 +56,21 @@ resource "google_certificate_manager_certificate_map_entry" "test_public" {
     hostname        = "*.test-public.example.com"
 }
 
+# Workload Identity SA for ExternalDNS
 resource "google_service_account" "external_dns" {
-    account_id = "external-dns-test"
+    account_id   = "external-dns-test"
     display_name = "External DNS Test"
-    project = "var.project_id
+    project      = var.project_id
 }
 
-resource "google_project_iam_member" "external_dns_admin" {
-  project = var.project_id
-  role    = "roles/dns.admin"
-  member  = "serviceAccount:${google_service_account.external_dns.email}"
+resource "google_project_iam_member" "external_dns_dns_admin" {
+    project = var.project_id
+    role    = "roles/dns.admin"
+    member  = "serviceAccount:${google_service_account.external_dns.email}"
 }
 
 resource "google_service_account_iam_member" "external_dns_wi" {
-  service_account_id = google_service_account.external_dns.name
-  role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[external-dns/external-dns]"
+    service_account_id = google_service_account.external_dns.name
+    role               = "roles/iam.workloadIdentityUser"
+    member             = "serviceAccount:${var.project_id}.svc.id.goog[external-dns/external-dns]"
 }

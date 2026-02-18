@@ -47,7 +47,7 @@ spec:
             receivers:
               - name: discord
                 discord_configs:
-                  - webhook_url: "https://discord.com/api/webhooks/REPLACE_WITH_YOUR_WEBHOOK"
+                  - webhook_url: "https://discord.com/api/webhooks/1473738822209507430/WR-wcg4u9uB_w9JAuyvwncfR3jb3i_DByju2yQPphDXZfVij4TqMxqg6g7CbIK3N4lz0"
                     title: '{{ .GroupLabels.alertname }}'
                     message: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
         grafana:

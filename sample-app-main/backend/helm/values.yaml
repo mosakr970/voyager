@@ -1,0 +1,52 @@
+replicaCount: 1
+
+image:
+  repository: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager/backend
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: ""
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+  hosts:
+    - host: backend.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+env:
+  POSTGRES_DB: "voyager"
+  POSTGRES_SERVER_HOST: "db.example.com"
+  SERVER_PORT: ":8080"
+  RUN_MIGRATION: "true"
+
+externalSecrets:
+  enabled: true
+  secretStore: gcp-secret-manager
+  data:
+    - secretKey: POSTGRES_USER
+      remoteRef:
+        key: voyager-db-username
+    - secretKey: POSTGRES_PASSWORD
+      remoteRef:
+        key: voyager-db-password
+    - secretKey: JWT_KEY
+      remoteRef:
+        key: voyager-jwt-key
+
+nodeSelector:
+  pool: main
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

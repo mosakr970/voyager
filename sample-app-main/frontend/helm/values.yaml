@@ -1,0 +1,34 @@
+replicaCount: 1
+
+image:
+  repository: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager-docker/frontend
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: ""
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+  hosts:
+    - host: frontend.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+backendUrl: "https://backend.example.com"
+
+nodeSelector:
+  pool: main
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

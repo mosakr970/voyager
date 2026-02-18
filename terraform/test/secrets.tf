@@ -51,3 +51,22 @@ resource "google_service_account_iam_member" "external_secrets_wi" {
     role                = "roles/iam.workloadIdentityUser"
     member              = "serviceAccount:${var.project_id}.svc.id.goog[external-secrets/external-secrets]"
 }
+
+# JWT signing key for the backend
+resource "random_password" "jwt_key" {
+    length  = 64
+    special = false
+}
+
+resource "google_secret_manager_secret" "jwt_key" {
+    secret_id = "voyager-test-jwt-key"
+    project   = var.project_id
+    replication {
+        auto {}
+    }
+}
+
+resource "google_secret_manager_secret_version" "jwt_key" {
+    secret      = google_secret_manager_secret.jwt_key.id
+    secret_data = random_password.jwt_key.result
+}

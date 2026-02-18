@@ -27,7 +27,10 @@ resource "google_sql_database_instance" "main" {
     settings {
         tier              = "db-f1-micro"   # Smallest for test
         availability_type = "ZONAL"         # No HA for test
-        zone              = "${var.region}-b" # Pin to same zone as GKE nodes
+
+        location_preference {
+            zone = "${var.region}-b"         # Pin to same zone as GKE nodes
+        }
 
         ip_configuration {
             ipv4_enabled                                  = false  # Private IP only

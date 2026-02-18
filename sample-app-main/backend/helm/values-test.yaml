@@ -1,0 +1,27 @@
+replicaCount: 1
+
+image:
+  tag: "latest"
+
+ingress:
+  hosts:
+    - host: backend.test-public.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+env:
+  POSTGRES_SERVER_HOST: "db.test-private.example.com"
+  CLIENT_URL: "http://frontend.test-public.example.com"
+
+externalSecrets:
+  data:
+    - secretKey: POSTGRES_USER
+      remoteRef:
+        key: voyager-test-db-username
+    - secretKey: POSTGRES_PASSWORD
+      remoteRef:
+        key: voyager-test-db-password
+    - secretKey: JWT_KEY
+      remoteRef:
+        key: voyager-test-jwt-key

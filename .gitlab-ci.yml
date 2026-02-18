@@ -1,0 +1,125 @@
+stages:
+  - test
+  - build
+  - deploy-test
+  - approval
+  - deploy-prod
+
+variables:
+  AR_HOST: europe-west1-docker.pkg.dev
+  BACKEND_IMAGE: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager/backend
+  FRONTEND_IMAGE: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager/frontend
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_HOST: tcp://docker:2376
+  DOCKER_DRIVER: overlay2
+
+# ─── TEST ────────────────────────────────────────────────────────────────────
+
+backend-test:
+  stage: test
+  image: golang:1.24-alpine
+  script:
+    - cd sample-app-main/backend
+    - go mod download
+    - go build ./...
+    - go vet ./...
+  rules:
+    - changes:
+        - sample-app-main/backend/**/*
+
+# ─── BUILD ───────────────────────────────────────────────────────────────────
+# Builds run on every push to main (no change filter) so update-test-tags
+# can always commit consistent tags for both services.
+
+.docker-build:
+  stage: build
+  image: docker:27-cli
+  services:
+    - docker:27-dind
+  before_script:
+    # GCP_SA_KEY must be a base64-encoded JSON service account key
+    # with roles/artifactregistry.writer on voyager-shared-487719
+    - echo "$GCP_SA_KEY" | docker login -u _json_key_base64 --password-stdin "https://$AR_HOST"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+build-backend:
+  extends: .docker-build
+  script:
+    - |
+      docker build \
+        -t "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA" \
+        -t "$BACKEND_IMAGE:latest" \
+        -f sample-app-main/backend/Dockerfile \
+        sample-app-main/backend
+    - docker push "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$BACKEND_IMAGE:latest"
+
+build-frontend:
+  extends: .docker-build
+  script:
+    - |
+      docker build \
+        -t "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA" \
+        -t "$FRONTEND_IMAGE:latest" \
+        -f sample-app-main/frontend/Dockerfile \
+        sample-app-main/frontend
+    - docker push "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$FRONTEND_IMAGE:latest"
+
+# ─── DEPLOY TEST ─────────────────────────────────────────────────────────────
+# Commit updated image tags back to Git.
+# ArgoCD (automated sync + prune) picks up the change and redeploys.
+# ArgoCD's LB is internal-only so we cannot call it directly from GitLab.com runners.
+
+update-test-tags:
+  stage: deploy-test
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+    - git remote set-url origin "https://ci-token:${CI_JOB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
+  script:
+    - sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/backend/helm/values-test.yaml
+    - sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/frontend/helm/values-test.yaml
+    - git add sample-app-main/backend/helm/values-test.yaml sample-app-main/frontend/helm/values-test.yaml
+    - git diff --cached --quiet || git commit -m "ci: update test image tags to $CI_COMMIT_SHORT_SHA [skip ci]"
+    - git push origin HEAD:main
+  needs:
+    - build-backend
+    - build-frontend
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ─── APPROVAL ────────────────────────────────────────────────────────────────
+
+approve-prod:
+  stage: approval
+  script:
+    - echo "Manual approval granted for production deployment"
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ─── DEPLOY PROD ─────────────────────────────────────────────────────────────
+
+update-prod-tags:
+  stage: deploy-prod
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+    - git remote set-url origin "https://ci-token:${CI_JOB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
+  script:
+    - sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/backend/helm/values-prod.yaml
+    - sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/frontend/helm/values-prod.yaml
+    - git add sample-app-main/backend/helm/values-prod.yaml sample-app-main/frontend/helm/values-prod.yaml
+    - git diff --cached --quiet || git commit -m "ci: update prod image tags to $CI_COMMIT_SHORT_SHA [skip ci]"
+    - git push origin HEAD:main
+  needs:
+    - approve-prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

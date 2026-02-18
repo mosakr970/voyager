@@ -24,6 +24,8 @@ spec:
               chunks: voyager-test-logs-487719
               ruler: voyager-test-logs-487719
               admin: voyager-test-logs-487719
+            gcs:
+              chunkBufferSize: 0
         singleBinary:
           replicas: 1
           nodeSelector:
