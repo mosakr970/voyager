@@ -16,6 +16,9 @@ resource "google_secret_manager_secret" "db_password" {
 resource "google_secret_manager_secret_version" "db_password" {
     secret      = google_secret_manager_secret.db_password.id
     secret_data = random_password.db_password.result
+    lifecycle {
+        ignore_changes = [secret_data]
+    }
 }
 
 # Store DB username
@@ -30,6 +33,9 @@ resource "google_secret_manager_secret" "db_username" {
 resource "google_secret_manager_secret_version" "db_username" {
     secret      = google_secret_manager_secret.db_username.id
     secret_data = "voyager"
+    lifecycle {
+        ignore_changes = [secret_data]
+    }
 }
 
 # Workload Identity SA for external secrets
@@ -69,4 +75,7 @@ resource "google_secret_manager_secret" "jwt_key" {
 resource "google_secret_manager_secret_version" "jwt_key" {
     secret      = google_secret_manager_secret.jwt_key.id
     secret_data = random_password.jwt_key.result
+    lifecycle {
+        ignore_changes = [secret_data]
+    }
 }
