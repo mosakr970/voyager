@@ -178,22 +178,27 @@ kubectl port-forward svc/grafana -n monitoring 3001:80 \
 kubectl port-forward svc/kube-prometheus-stack-prometheus -n monitoring 9090:9090 \
   --context gke_voyager-test-487719_europe-west1_voyager-test
 # Open: http://localhost:9090
+
+# Prometheus (prod)
+kubectl port-forward svc/kube-prometheus-stack-prometheus -n monitoring 9091:9090 \
+  --context gke_voyager-prod-487719_europe-west1_voyager-prod
+# Open: http://localhost:9091
 ```
 
 ### Getting Passwords
 
 ```bash
-# ArgoCD password (test)
+# ArgoCD password (test) aJrjvaEj3mFIbT67
 kubectl -n argocd get secret argocd-initial-admin-secret \
   -o jsonpath="{.data.password}" \
   --context gke_voyager-test-487719_europe-west1_voyager-test | base64 -d
 
-# ArgoCD password (prod)
+# ArgoCD password (prod) jFaPaXWQDb7uJUg9
 kubectl -n argocd get secret argocd-initial-admin-secret \
   -o jsonpath="{.data.password}" \
   --context gke_voyager-prod-487719_europe-west1_voyager-prod | base64 -d
 
-# Grafana password (both clusters)
+# Grafana password (both clusters) CHANGE_ME_use_external_secret
 kubectl -n monitoring get secret grafana \
   -o jsonpath="{.data.admin-password}" | base64 -d
 ```

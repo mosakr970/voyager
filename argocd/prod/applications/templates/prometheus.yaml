@@ -22,6 +22,8 @@ spec:
                 value: monitoring
                 effect: NoSchedule
             retention: 3d
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
             storageSpec:
               volumeClaimTemplate:
                 spec:
@@ -52,6 +54,16 @@ spec:
                     message: '{{`{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}`}}'
               - name: "null"
         grafana:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        coreDns:
           enabled: false
         kubeStateMetrics:
           nodeSelector:
