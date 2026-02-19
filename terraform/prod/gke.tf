@@ -56,7 +56,7 @@ module "gke" {
             machine_type        = "e2-medium"   # 2 vCPU, 4GB
             min_count           = 0
             max_count           = 2
-            initial_node_count  = 1
+            initial_node_count  = 0
             disk_size_gb        = 30
             disk_type           = "pd-standard"
             spot                = var.use_spot_nodes
