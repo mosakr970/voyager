@@ -20,7 +20,7 @@ ingress:
         - path: /
           pathType: Prefix
 
-backendUrl: "https://backend.trave.lol"
+backendUrl: "http://backend.trave.lol"
 
 nodeSelector:
   pool: main

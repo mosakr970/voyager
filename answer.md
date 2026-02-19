@@ -20,7 +20,7 @@ Yes. Each component has its own directory:
 - `.gitlab-ci.yml` — CI/CD pipeline
 
 ### 4. Architecture diagram exists and clearly communicates key components and relationships
-Yes. The README.md contains an ASCII architecture diagram showing the flow from Git → GitLab CI → Artifact Registry → Test/Prod clusters with their node pools, and down to Cloud SQL. More detailed diagrams are in `explain.md`.
+Yes. The README.md contains an ASCII architecture diagram showing the flow from Git → GitLab CI → Artifact Registry → Test/Prod clusters with their node pools, and down to Cloud SQL.
 
 ### 5. Student can explain reasoning behind choosing the specific cloud provider
 We chose Google Cloud Platform because:
@@ -388,7 +388,6 @@ High. Three `terraform apply` commands set up everything from VPC to ArgoCD. Arg
 ### E6. Consistency and clarity of documentation
 Three documentation files:
 - `README.md` — project overview, setup guide, access instructions
-- `explain.md` — detailed system explanation with diagrams
 - `answer.md` — this file, all review questions answered
 
 ### E7. Resilience and fault-tolerance strategy

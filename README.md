@@ -80,9 +80,7 @@ voyager/
 ├── sample-app-main/     # Application source code
 │   ├── backend/         # Go API + Helm chart
 │   └── frontend/        # React app + Helm chart
-├── helm-charts/         # Shared Helm chart templates
 ├── .gitlab-ci.yml       # CI/CD pipeline
-├── explain.md           # Detailed system explanation
 ├── answer.md            # Review question answers
 └── README.md            # This file
 ```

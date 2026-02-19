@@ -33,15 +33,18 @@ spec:
             datasources:
               - name: Prometheus
                 type: prometheus
+                uid: prometheus
                 url: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
                 isDefault: true
                 access: proxy
               - name: Loki
                 type: loki
+                uid: loki
                 url: http://loki.monitoring.svc:3100
                 access: proxy
               - name: Google Cloud Monitoring
                 type: stackdriver
+                uid: google-cloud-monitoring
                 access: proxy
                 jsonData:
                   authenticationType: gce
@@ -60,12 +63,12 @@ spec:
         dashboards:
           default:
             kubernetes-cluster:
-              gnetId: 6417
-              revision: 1
+              gnetId: 15757
+              revision: 43
               datasource: Prometheus
             kubernetes-pods:
-              gnetId: 6336
-              revision: 1
+              gnetId: 15760
+              revision: 36
               datasource: Prometheus
             postgres:
               gnetId: 9628
@@ -75,10 +78,6 @@ spec:
               gnetId: 13639
               revision: 2
               datasource: Loki
-            gcp-cloud-sql:
-              gnetId: 17914
-              revision: 1
-              datasource: Google Cloud Monitoring
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

@@ -65,7 +65,7 @@ module "gke" {
         },
         {
             name                = "tools"
-            machine_type        = "e2-small"   # 2 vCPU, 2GB
+            machine_type        = "e2-medium"   # 2 vCPU, 4GB
             min_count           = 1
             max_count           = 2
             initial_node_count  = 1
