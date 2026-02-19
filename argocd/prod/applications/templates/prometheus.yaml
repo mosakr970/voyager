@@ -1,0 +1,74 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "65.*"
+    helm:
+      values: |
+        prometheus:
+          prometheusSpec:
+            nodeSelector:
+              pool: monitoring
+            tolerations:
+              - key: dedicated
+                value: monitoring
+                effect: NoSchedule
+            retention: 3d
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  accessModes: ["ReadWriteOnce"]
+                  resources:
+                    requests:
+                      storage: 10Gi
+        alertmanager:
+          alertmanagerSpec:
+            nodeSelector:
+              pool: monitoring
+            tolerations:
+              - key: dedicated
+                value: monitoring
+                effect: NoSchedule
+          config:
+            route:
+              receiver: discord
+              group_by: ['alertname', 'namespace']
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 4h
+            receivers:
+              - name: discord
+                discord_configs:
+                  - webhook_url: "https://discord.com/api/webhooks/1473738822209507430/WR-wcg4u9uB_w9JAuyvwncfR3jb3i_DByju2yQPphDXZfVij4TqMxqg6g7CbIK3N4lz0"
+                    title: '{{ .GroupLabels.alertname }}'
+                    message: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        grafana:
+          enabled: false
+        kubeStateMetrics:
+          nodeSelector:
+            pool: monitoring
+          tolerations:
+            - key: dedicated
+              value: monitoring
+              effect: NoSchedule
+        nodeExporter:
+          tolerations:
+            - operator: Exists
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

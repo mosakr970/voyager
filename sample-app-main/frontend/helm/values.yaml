@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager-docker/frontend
+  repository: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager/frontend
   pullPolicy: IfNotPresent
   tag: "latest"
 

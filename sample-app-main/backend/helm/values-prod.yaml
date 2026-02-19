@@ -10,19 +10,19 @@ ingress:
         - path: /
           pathType: Prefix
 
-  env:
-    POSTGRES_SERVER_HOST: "db.prod-private.example.com"
-    CLIENT_URL: "http://www.example.com"
+env:
+  POSTGRES_SERVER_HOST: "db.prod-private.example.com"
+  CLIENT_URL: "https://www.example.com"
 
-  externalSecrets:
-    data:
-      - secretKey: POSTGRES_USER
-        remoteRef:
-          key: voyager-test-db-username
-      - secretKey: POSTGRES_PASSWORD
-        remoteRef:
-          key: voyager-test-db-password
-      - secretKey: JWT_KEY
-        remoteRef:
-          key: voyager-test-jwt-key
+externalSecrets:
+  data:
+    - secretKey: POSTGRES_USER
+      remoteRef:
+        key: voyager-prod-db-username
+    - secretKey: POSTGRES_PASSWORD
+      remoteRef:
+        key: voyager-prod-db-password
+    - secretKey: JWT_KEY
+      remoteRef:
+        key: voyager-prod-jwt-key
 

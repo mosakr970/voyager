@@ -12,7 +12,6 @@ spec:
     chart: external-dns
     targetRevision: 1.15.*
     helm:
-      valuesFiles: []
       values: |
         provider: google
         google:

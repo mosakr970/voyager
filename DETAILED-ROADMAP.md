@@ -2337,3 +2337,405 @@ argocd app list
 5. **Destroy test nightly** if not using → saves 70% of test costs
 6. **Monitor billing daily** during the project
 7. **Document everything** — the review tests understanding, not just working infra
+
+---
+---
+
+# PROJECT STATUS & REMAINING WORK
+
+> **Last updated:** 2026-02-18
+
+---
+
+## Overall Progress Map
+
+```
+ PHASE                          STATUS       NOTES
+ ─────────────────────────────────────────────────────────────────
+ 1. GCP Projects (3)            ✅ DONE      shared / test / prod projects created
+ 2. Billing Alerts              ✅ DONE      25%/50%/75% thresholds set
+ 3. Terraform State Bucket      ✅ DONE      gs://voyager-terraform-state-487719
+ 4. terraform/shared            ✅ APPLIED   2 Artifact Registry repos (voyager + voyager-helm)
+    └─ AR reader binding        ⚠️ PENDING   test_gke_sa_email not set → re-apply needed
+ 5. terraform/test              ✅ APPLIED   VPC, GKE (4 nodes), Cloud SQL, DNS, Secrets, Storage
+ 6. ArgoCD (test cluster)       ✅ RUNNING   7 pods healthy on tools node pool, LB 10.0.0.6
+ 7. ArgoCD test templates       ✅ DONE      10 Application templates + ClusterSecretStore
+ 8. ArgoCD prod templates       ✅ FIXED     Was copy of test — all test→prod refs corrected
+ 9. Backend helm templates      ✅ DONE      6 files: _helpers, configmap, externalsecret, deployment, service, ingress
+10. Frontend helm templates     ✅ DONE      5 files: _helpers, configmap, deployment, service, ingress
+11. Helm values (all envs)      ✅ FIXED     prod indentation, secret keys, image paths all corrected
+12. .gitlab-ci.yml              ✅ FIXED     YAML syntax error (tag: mapping) resolved
+13. App-of-Apps registration    ❌ PENDING   Need git push then argocd app create
+14. Domain NS delegation        ❌ PENDING   NS records not pointed to Google Cloud DNS
+15. GitLab CI variable          ❌ PENDING   GCP_SA_KEY not set
+16. Shared AR reader binding    ❌ PENDING   Re-apply shared terraform with SA email
+17. terraform/prod              ❌ PENDING   Files ready, not applied (APIs may not be enabled)
+18. Prod GKE cluster            ❌ PENDING   Depends on terraform/prod apply
+19. Prod app-of-apps            ❌ PENDING   Depends on prod cluster
+20. README.md                   ❌ PENDING   Architecture diagram, setup guide
+```
+
+---
+
+## Step-by-Step: What Remains (In Order)
+
+### STEP A — Push to GitLab & Fix Shared Terraform (10 min)
+
+```bash
+# 1. Update shared terraform with test GKE SA email
+cd terraform/shared
+# Edit variables.tf or create terraform.tfvars:
+cat > terraform.tfvars << 'EOF'
+test_gke_sa_email = "gke-nodes-test@voyager-test-487719.iam.gserviceaccount.com"
+EOF
+terraform plan -out=plan.tfplan
+terraform apply plan.tfplan
+
+# 2. Push all code to GitLab
+cd /home/mohamed/04-devops/08-voyager/voyager
+git add -A
+git commit -m "feat: complete helm templates, fix all prod configs, fix CI pipeline"
+git push origin main
+```
+
+### STEP B — Create CI/CD Service Account & Set GitLab Variable (15 min)
+
+```bash
+# 1. Create a CI/CD service account in the shared project
+gcloud iam service-accounts create ci-cd-writer \
+  --display-name="CI/CD AR Writer" \
+  --project=voyager-shared-487719
+
+# 2. Grant Artifact Registry Writer role
+gcloud projects add-iam-policy-binding voyager-shared-487719 \
+  --member="serviceAccount:ci-cd-writer@voyager-shared-487719.iam.gserviceaccount.com" \
+  --role="roles/artifactregistry.writer"
+
+# 3. Create and download the key
+gcloud iam service-accounts keys create /tmp/ci-cd-key.json \
+  --iam-account=ci-cd-writer@voyager-shared-487719.iam.gserviceaccount.com
+
+# 4. Base64 encode the key (for _json_key_base64 auth method)
+base64 -w 0 /tmp/ci-cd-key.json
+# Copy this output — you'll paste it into GitLab
+```
+
+Then in **GitLab → Settings → CI/CD → Variables**:
+| Key | Value | Type | Protected | Masked |
+|---|---|---|---|---|
+| `GCP_SA_KEY` | (base64 output from above) | Variable | Yes | Yes |
+
+### STEP C — Configure Domain DNS (15 min)
+
+Your test DNS nameservers (from `terraform output`):
+```
+ns-cloud-e1.googledomains.com
+ns-cloud-e2.googledomains.com
+ns-cloud-e3.googledomains.com
+ns-cloud-e4.googledomains.com
+```
+
+**At your domain registrar** (Namecheap, Cloudflare, Google Domains, etc.):
+
+1. **You need a real domain** (e.g., `example.com` — replace with your actual domain)
+2. Create **NS records** for the subdomain `test-public` pointing to the 4 Google nameservers above
+3. Create **NS records** for `test-private` pointing to the same nameservers (if needed externally)
+
+**Example at Namecheap (Advanced DNS tab):**
+| Type | Host | Value |
+|---|---|---|
+| NS | test-public | ns-cloud-e1.googledomains.com |
+| NS | test-public | ns-cloud-e2.googledomains.com |
+| NS | test-public | ns-cloud-e3.googledomains.com |
+| NS | test-public | ns-cloud-e4.googledomains.com |
+
+**If you delegated the ENTIRE domain** to Google Cloud DNS (recommended):
+- Change registrar nameservers to Google's NS servers
+- Then Google Cloud DNS manages ALL records (test-public, prod-public, etc.)
+
+**Verify DNS delegation:**
+```bash
+# Should return Google's NS servers
+dig NS test-public.example.com +short
+
+# After External DNS creates records, verify:
+dig backend.test-public.example.com +short
+dig frontend.test-public.example.com +short
+```
+
+### STEP D — Register ArgoCD App-of-Apps (5 min)
+
+```bash
+# Port-forward to ArgoCD (in a separate terminal)
+kubectl port-forward svc/argocd-server -n argocd 8080:80 &
+
+# Login to ArgoCD
+argocd login localhost:8080 --username admin --password aJrjvaEj3mFIbT67 --insecure
+
+# Register the app-of-apps for test environment
+argocd app create voyager-test-apps \
+  --repo https://gitlab.com/sakr970/voyager-gitlab.git \
+  --path argocd/test/applications \
+  --dest-server https://kubernetes.default.svc \
+  --dest-namespace argocd \
+  --sync-policy automated \
+  --auto-prune \
+  --self-heal
+
+# Verify all child apps appear
+argocd app list
+```
+
+**Expected apps after sync:**
+```
+NAME                STATUS    HEALTH
+voyager-test-apps   Synced    Healthy
+external-dns        Synced    Healthy
+external-secrets    Synced    Healthy
+gcp-secret-store    Synced    Healthy
+prometheus          Synced    Healthy
+grafana             Synced    Healthy
+loki                Synced    Healthy
+promtail            Synced    Healthy
+postgres-exporter   Synced    Healthy
+backend             Synced    Healthy
+frontend            Synced    Healthy
+```
+
+### STEP E — Verify Test Deployment (15 min)
+
+```bash
+# Check all pods are running on correct node pools
+kubectl get pods -n sample-app -o wide      # main nodes
+kubectl get pods -n monitoring -o wide      # monitoring nodes
+kubectl get pods -n argocd -o wide          # tools nodes
+kubectl get pods -n external-dns -o wide    # tools nodes
+kubectl get pods -n external-secrets -o wide # tools nodes
+
+# Check External Secrets are working
+kubectl get externalsecrets -n sample-app
+kubectl get secrets -n sample-app
+
+# Check ingresses got external IPs
+kubectl get ingress -n sample-app
+
+# Check DNS records were created by External DNS
+dig backend.test-public.example.com +short
+dig frontend.test-public.example.com +short
+
+# Test the app
+curl -k https://backend.test-public.example.com/ping
+curl -k https://frontend.test-public.example.com
+```
+
+### STEP F — Production Environment (1-2 hours)
+
+```bash
+# 1. Enable APIs on voyager-prod-487719 (if not done)
+gcloud services enable \
+  container.googleapis.com \
+  compute.googleapis.com \
+  sqladmin.googleapis.com \
+  servicenetworking.googleapis.com \
+  cloudresourcemanager.googleapis.com \
+  iam.googleapis.com \
+  dns.googleapis.com \
+  secretmanager.googleapis.com \
+  certificatemanager.googleapis.com \
+  --project=voyager-prod-487719
+
+# 2. Grant terraform SA roles on prod project
+gcloud projects add-iam-policy-binding voyager-prod-487719 \
+  --member="serviceAccount:terraform-admin@voyager-shared-487719.iam.gserviceaccount.com" \
+  --role="roles/editor"
+# (add other roles as needed — same as test project)
+
+# 3. Apply prod infrastructure
+cd terraform/prod
+terraform init
+terraform plan -out=plan.tfplan
+terraform apply plan.tfplan
+# ⏱️ Takes ~15-20 minutes (GKE + Cloud SQL)
+
+# 4. Connect to prod cluster
+gcloud container clusters get-credentials voyager-prod \
+  --region europe-west1 \
+  --project voyager-prod-487719
+
+# 5. Register prod app-of-apps (same pattern as test)
+kubectl port-forward svc/argocd-server -n argocd 8081:80 &
+argocd login localhost:8081 --username admin --password <PROD_ARGOCD_PASSWORD> --insecure
+argocd app create voyager-prod-apps \
+  --repo https://gitlab.com/sakr970/voyager-gitlab.git \
+  --path argocd/prod/applications \
+  --dest-server https://kubernetes.default.svc \
+  --dest-namespace argocd \
+  --sync-policy automated \
+  --auto-prune \
+  --self-heal
+
+# 6. Update shared terraform with prod GKE SA email
+cd terraform/shared
+# Add to terraform.tfvars:
+#   prod_gke_sa_email = "gke-nodes-prod@voyager-prod-487719.iam.gserviceaccount.com"
+terraform plan -out=plan.tfplan && terraform apply plan.tfplan
+```
+
+### STEP G — README & Documentation (30 min)
+
+Write `README.md` with:
+- Project overview
+- Architecture diagram (Mermaid or draw.io)
+- Setup instructions
+- CI/CD pipeline description
+- Monitoring dashboard access
+- Rollback procedures
+
+---
+
+## Domain Guide: What You Need & How to Connect
+
+### What domain is needed?
+
+You need **one root domain** (e.g., `example.com`). Subdomains are managed by Google Cloud DNS:
+
+| Subdomain | Purpose | Created By |
+|---|---|---|
+| `test-public.example.com` | Test environment public zone | Terraform (dns.tf) |
+| `test-private.example.com` | Test environment private zone | Terraform (dns.tf) |
+| `prod-public.example.com` | Prod environment public zone | Terraform (dns.tf) |
+| `prod-private.example.com` | Prod environment private zone | Terraform (dns.tf) |
+| `backend.test-public.example.com` | Test backend ingress | External DNS (automatic) |
+| `frontend.test-public.example.com` | Test frontend ingress | External DNS (automatic) |
+| `backend.prod-public.example.com` | Prod backend ingress | External DNS (automatic) |
+| `www.example.com` | Prod frontend (root domain) | External DNS (automatic) |
+| `db.test-private.example.com` | Cloud SQL test (private) | Terraform (database.tf) |
+| `db.prod-private.example.com` | Cloud SQL prod (private) | Terraform (database.tf) |
+| `argocd.test-private.example.com` | ArgoCD UI (private) | Grafana/ArgoCD ingress |
+| `grafana.test-private.example.com` | Grafana UI (private) | Grafana ingress |
+
+### How to link your domain:
+
+**Option 1: Delegate subdomains only** (keep registrar managing root)
+- At registrar, create NS records for `test-public`, `prod-public` pointing to Google Cloud DNS nameservers
+- Your registrar still manages `example.com` and `www.example.com`
+
+**Option 2: Delegate entire domain** (recommended — full control)
+- Change registrar nameservers to Google Cloud DNS nameservers
+- Google Cloud DNS manages everything
+- Create a top-level zone in terraform/shared for `example.com`
+
+### Where to buy:
+- Namecheap (~$10/year for .com)
+- Cloudflare Registrar (at-cost pricing)
+- Porkbun (~$9/year)
+- Google Domains (now Squarespace Domains)
+
+### After purchase:
+1. Run `terraform output dns_nameservers` in terraform/test
+2. Run `terraform output dns_nameservers` in terraform/prod (after apply)
+3. Point NS records at registrar to those nameservers
+4. Wait 15-60 minutes for DNS propagation
+5. Verify with `dig NS test-public.yourdomain.com`
+
+---
+
+## Variables & Credentials Guide
+
+### Required GitLab CI/CD Variables
+
+| Variable | Value | How to Get |
+|---|---|---|
+| `GCP_SA_KEY` | Base64-encoded JSON key | See Step B above — `base64 -w 0 /tmp/ci-cd-key.json` |
+
+### Required Terraform Variables
+
+**terraform/shared/terraform.tfvars:**
+```hcl
+test_gke_sa_email = "gke-nodes-test@voyager-test-487719.iam.gserviceaccount.com"
+prod_gke_sa_email = "gke-nodes-prod@voyager-prod-487719.iam.gserviceaccount.com"  # after prod apply
+```
+
+### Values You Need to Replace Across the Project
+
+If your domain is NOT `example.com`, search-and-replace these strings in the entire project:
+
+```bash
+# Find all files referencing example.com
+grep -r "example.com" --include="*.yaml" --include="*.tf" --include="*.yml" .
+
+# Key files to update:
+# - argocd/test/applications/templates/*.yaml  (domainFilters, hosts)
+# - argocd/prod/applications/templates/*.yaml  (domainFilters, hosts)
+# - sample-app-main/backend/helm/values*.yaml  (ingress hosts, CLIENT_URL)
+# - sample-app-main/frontend/helm/values*.yaml (ingress hosts, backendUrl)
+# - terraform/test/dns.tf                      (dns_name)
+# - terraform/test/database.tf                 (DNS record name)
+# - terraform/prod/dns.tf                      (dns_name)
+# - terraform/prod/database.tf                 (DNS record name)
+```
+
+### GCP Credentials Already In Use
+
+| Credential | Location | Purpose |
+|---|---|---|
+| `terraform-admin@voyager-shared-487719` SA key | Local `~/.config/gcloud` or `GOOGLE_APPLICATION_CREDENTIALS` | Terraform operations |
+| ArgoCD admin password | `aJrjvaEj3mFIbT67` | ArgoCD UI login |
+| Cloud SQL password | Terraform state (sensitive) / Secret Manager `voyager-test-db-password` | DB access |
+| JWT key | Secret Manager `voyager-test-jwt-key` | Backend auth |
+
+### How to extract values from GCP:
+
+```bash
+# Get terraform outputs
+cd terraform/test && terraform output
+
+# Get Cloud SQL private IP
+terraform output db_private_ip
+
+# Get DNS nameservers
+terraform output dns_nameservers
+
+# Get GKE node SA email (needed for shared terraform)
+terraform output gke_node_sa_email
+
+# Get ArgoCD admin password (if changed)
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+
+# Get a secret from Secret Manager
+gcloud secrets versions access latest \
+  --secret=voyager-test-db-password \
+  --project=voyager-test-487719
+
+# List all service accounts
+gcloud iam service-accounts list --project=voyager-test-487719
+gcloud iam service-accounts list --project=voyager-shared-487719
+```
+
+---
+
+## Bugs Fixed (Session Log)
+
+| # | File | Bug | Fix |
+|---|---|---|---|
+| 1 | `.gitlab-ci.yml:84` | `tag: ` in sed expression parsed as YAML mapping | Wrapped sed lines in YAML single quotes |
+| 2 | `backend/helm/values-prod.yaml` | `env` + `externalSecrets` nested under `ingress:` (wrong indent) | Moved to top-level |
+| 3 | `backend/helm/values-prod.yaml` | Secret keys `voyager-test-*` | Changed to `voyager-prod-*` |
+| 4 | `backend/helm/values-prod.yaml` | `CLIENT_URL: "http://..."` | Changed to `https://` |
+| 5 | `frontend/helm/values.yaml` | `image.repository: voyager-docker/frontend` | Changed to `voyager/frontend` |
+| 6 | `frontend/helm/values-prod.yaml` | Missing `image.repository` override | Added correct AR path |
+| 7 | `frontend/helm/values-prod.yaml` | `backendUrl: "https://www.example.com"` (wrong) | Changed to `https://backend.prod-public.example.com` |
+| 8 | `frontend/helm/Chart.yaml` | Duplicate `appVersion` line | Removed duplicate |
+| 9 | `argocd/prod/applications/Chart.yaml` | Name/description said "test" | Changed to "prod" |
+| 10 | `argocd/prod/**/backend.yaml` | Referenced `values-test.yaml` | Changed to `values-prod.yaml` |
+| 11 | `argocd/prod/**/frontend.yaml` | Referenced `values-test.yaml` | Changed to `values-prod.yaml` |
+| 12 | `argocd/prod/**/external-dns.yaml` | All test project/domains/SA references | Changed to prod equivalents |
+| 13 | `argocd/prod/**/external-secrets.yaml` | Test SA reference | Changed to prod SA |
+| 14 | `argocd/prod/**/gcp-secret-manager.yaml` | Path `argocd/test/manifests` | Changed to `argocd/prod/manifests` |
+| 15 | `argocd/prod/**/loki.yaml` | Test bucket + test SA | Changed to prod equivalents |
+| 16 | `argocd/prod/**/postgres-exporter.yaml` | Test DB host | Changed to `db.prod-private.example.com` |
+| 17 | `argocd/prod/manifests/cluster-secret-store.yaml` | All test project/cluster refs | Changed to prod equivalents |
+| 18 | `argocd/test+prod/**/external-dns.yaml` | Invalid `valuesFiles:` key | Removed (correct key is `valueFiles:`) |
+| 19 | `terraform/prod/variables.tf` | Missing `region` variable | Added `region = "europe-west1"` |
+| 20 | `terraform/prod/database.tf` | Hardcoded `db-f1-micro` + no HA + no backups | Uses `var.db_tier`, `var.db_availability_type`, backups enabled |
+| 21 | `terraform/prod/gke.tf` | Hardcoded single zone + spot=true | Uses `var.gke_zones` (multi-AZ) + `var.use_spot_nodes` (false) |

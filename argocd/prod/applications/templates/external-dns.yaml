@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/external-dns/
+    chart: external-dns
+    targetRevision: 1.15.*
+    helm:
+      values: |
+        provider: google
+        google:
+          project: voyager-prod-487719
+        domainFilters:
+          - prod-public.example.com
+          - prod-private.example.com
+        policy: sync
+        serviceAccount:
+          annotations:
+            iam.gke.io/gcp-service-account: external-dns-prod@voyager-prod-487719.iam.gserviceaccount.com
+        nodeSelector:
+          pool: tools
+        tolerations:
+          - key: dedicated
+            value: "tools"
+            effect: "NoSchedule"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-exporter
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-postgres-exporter
+    targetRevision: "6.*"
+    helm:
+      values: |
+        config:
+          datasource:
+            host: db.prod-private.example.com
+            user: voyager
+            database: voyager
+            sslmode: require
+          datasourceSecret:
+            # Secret created by ExternalSecret in the monitoring namespace
+            name: voyager-db-credentials
+            userKey: username
+            passwordKey: password
+        serviceMonitor:
+          enabled: true
+          namespace: monitoring
+          additionalLabels:
+            release: kube-prometheus-stack
+        nodeSelector:
+          pool: monitoring
+        tolerations:
+          - key: dedicated
+            value: monitoring
+            effect: NoSchedule
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
