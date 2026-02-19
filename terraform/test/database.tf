@@ -39,7 +39,7 @@ resource "google_sql_database_instance" "main" {
         }
 
         backup_configuration {
-            enabled = false  # Disabled for test to save cost
+            enabled = true  # Disabled for test to save cost
         }
 
         maintenance_window {
