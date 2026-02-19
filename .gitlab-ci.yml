@@ -37,9 +37,9 @@ backend-test:
   services:
     - docker:27-dind
   before_script:
-    # GCP_SA_KEY must be a base64-encoded JSON service account key
+    # GCP_SA_KEY must be the raw JSON content of a service account key
     # with roles/artifactregistry.writer on voyager-shared-487719
-    - echo "$GCP_SA_KEY" | docker login -u _json_key_base64 --password-stdin "https://$AR_HOST"
+    - echo "$GCP_SA_KEY" | docker login -u _json_key --password-stdin "https://$AR_HOST"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
