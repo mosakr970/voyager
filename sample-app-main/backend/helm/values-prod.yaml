@@ -12,7 +12,7 @@ ingress:
 
 env:
   POSTGRES_SERVER_HOST: "db.prod-private.trave.lol"
-  CLIENT_URL: "https://www.trave.lol"
+  CLIENT_URL: "http://frontend.prod-public.trave.lol"
 
 externalSecrets:
   data:

@@ -331,12 +331,12 @@ Yes. Same chart templates. Only the `values-test.yaml` and `values-prod.yaml` fi
 ### 65. All environment specific configuration is done in Helm values files
 Yes. Differences between environments:
 - `replicaCount`: 1 (test) vs 3 (prod)
-- `ingress.hosts`: `*.test-public.trave.lol` vs `*.prod-public.trave.lol` / `www.trave.lol`
+- `ingress.hosts`: `*.test-public.trave.lol` vs `*.prod-public.trave.lol`
 - `env.POSTGRES_SERVER_HOST`: `db.test-private.trave.lol` vs `db.prod-private.trave.lol`
 - `externalSecrets.data`: references different Secret Manager keys per environment
 
 ### 66. Sample application production frontend is publicly accessible on the root domain
-Yes. Prod frontend Ingress uses `host: www.trave.lol`. The Ingress has external IP `35.227.220.142`. A `www` A record needs to be added at Namecheap pointing to this IP. Once done, `http://www.trave.lol` will serve the React frontend.
+Yes. Prod frontend Ingress uses `host: frontend.prod-public.trave.lol`. External-DNS automatically creates the A record in the GCP Cloud DNS `prod-public` zone, pointing to the Ingress LB IP. Access via `http://frontend.prod-public.trave.lol`.
 
 ### 67. Sample application production frontend allows anyone to register, login and logout
 Yes. The frontend shows a register/login page. You can create an account, log in, see your session, and log out. The backend handles auth with JWT tokens stored in a cookie.

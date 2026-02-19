@@ -8,7 +8,7 @@ backendUrl: "http://backend.prod-public.trave.lol"
 
 ingress:
   hosts:
-    - host: www.trave.lol
+    - host: frontend.prod-public.trave.lol
       paths:
         - path: /
           pathType: Prefix

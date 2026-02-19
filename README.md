@@ -128,9 +128,6 @@ Add NS records at Namecheap pointing to GCP Cloud DNS name servers:
 |------|------|-------|
 | test-public | NS | ns-cloud-c1 through c4.googledomains.com |
 | prod-public | NS | ns-cloud-b1 through b4.googledomains.com |
-| www | A | 35.227.220.142 (prod frontend LB IP) |
-
-The `www` A record is needed because `www.trave.lol` is on the root domain, outside Cloud DNS zones.
 
 ## CI/CD Pipeline
 
@@ -147,7 +144,7 @@ The GitLab CI pipeline (`.gitlab-ci.yml`) runs on push to `main`:
 ### Public URLs (browser)
 | Service | Test | Prod |
 |---------|------|------|
-| Frontend | http://frontend.test-public.trave.lol | http://www.trave.lol |
+| Frontend | http://frontend.test-public.trave.lol | http://frontend.prod-public.trave.lol |
 | Backend API | http://backend.test-public.trave.lol/api/ping | http://backend.prod-public.trave.lol/api/ping |
 
 ### Internal Services (kubectl port-forward)
