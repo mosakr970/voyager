@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://gitlab.com/sakr970/voyager-gitlab.git
+    repoURL: https://gitea.kood.tech/mohamedsakr/voyager.git
     path: sample-app-main/backend/helm
     targetRevision: main
     helm:
