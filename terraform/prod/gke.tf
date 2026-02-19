@@ -54,7 +54,7 @@ module "gke" {
         {
             name                = "monitoring"
             machine_type        = "e2-medium"   # 2 vCPU, 4GB
-            min_count           = 1
+            min_count           = 0
             max_count           = 2
             initial_node_count  = 1
             disk_size_gb        = 30
