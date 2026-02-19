@@ -1,7 +1,7 @@
 # Public DNS Zone - prod
 resource "google_dns_managed_zone" "prod_public" {
     name        = "prod-public"
-    dns_name    = "prod-public.example.com."
+    dns_name    = "prod-public.trave.lol."
     description = "Public DNS zone for prod environment"
     visibility  = "public"
     project     = var.project_id
@@ -10,7 +10,7 @@ resource "google_dns_managed_zone" "prod_public" {
 # Private DNS Zone - prod
 resource "google_dns_managed_zone" "private" {
     name        = "prod-private"
-    dns_name    = "prod-private.example.com."
+    dns_name    = "prod-private.trave.lol."
     description = "Private DNS zone for prod environment"
     visibility  = "private"
     project     = var.project_id
@@ -29,8 +29,8 @@ resource "google_certificate_manager_certificate" "prod_public_wildcard" {
 
     managed {
         domains = [
-            "*.prod-public.example.com",
-            "prod-public.example.com",            
+            "*.prod-public.trave.lol",
+            "prod-public.trave.lol",            
         ]
         dns_authorizations  = [google_certificate_manager_dns_authorization.prod_public.id]
     }
@@ -39,7 +39,7 @@ resource "google_certificate_manager_certificate" "prod_public_wildcard" {
 resource "google_certificate_manager_dns_authorization" "prod_public" {
     name    = "prod-public-dns-auth"
     project = var.project_id
-    domain  = "prod-public.example.com"
+    domain  = "prod-public.trave.lol"
 }
 
 # Certificate Map for LoadBalancer
@@ -53,7 +53,7 @@ resource "google_certificate_manager_certificate_map_entry" "prod_public" {
     project         = var.project_id
     map             = google_certificate_manager_certificate_map.prod_public.name
     certificates    = [google_certificate_manager_certificate.prod_public_wildcard.id]
-    hostname        = "*.prod-public.example.com"
+    hostname        = "*.prod-public.trave.lol"
 }
 
 # Workload Identity SA for ExternalDNS

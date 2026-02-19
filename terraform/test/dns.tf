@@ -1,7 +1,7 @@
 # Public DNS Zone - test
 resource "google_dns_managed_zone" "test_public" {
     name        = "test-public"
-    dns_name    = "test-public.example.com."
+    dns_name    = "test-public.trave.lol."
     description = "Public DNS zone for test environment"
     visibility  = "public"
     project     = var.project_id
@@ -10,7 +10,7 @@ resource "google_dns_managed_zone" "test_public" {
 # Private DNS Zone - test
 resource "google_dns_managed_zone" "private" {
     name        = "test-private"
-    dns_name    = "test-private.example.com."
+    dns_name    = "test-private.trave.lol."
     description = "Private DNS zone for test environment"
     visibility  = "private"
     project     = var.project_id
@@ -29,8 +29,8 @@ resource "google_certificate_manager_certificate" "test_public_wildcard" {
 
     managed {
         domains = [
-            "*.test-public.example.com",
-            "test-public.example.com",            
+            "*.test-public.trave.lol",
+            "test-public.trave.lol",            
         ]
         dns_authorizations  = [google_certificate_manager_dns_authorization.test_public.id]
     }
@@ -39,7 +39,7 @@ resource "google_certificate_manager_certificate" "test_public_wildcard" {
 resource "google_certificate_manager_dns_authorization" "test_public" {
     name    = "test-public-dns-auth"
     project = var.project_id
-    domain  = "test-public.example.com"
+    domain  = "test-public.trave.lol"
 }
 
 # Certificate Map for LoadBalancer
@@ -53,7 +53,7 @@ resource "google_certificate_manager_certificate_map_entry" "test_public" {
     project         = var.project_id
     map             = google_certificate_manager_certificate_map.test_public.name
     certificates    = [google_certificate_manager_certificate.test_public_wildcard.id]
-    hostname        = "*.test-public.example.com"
+    hostname        = "*.test-public.trave.lol"
 }
 
 # Workload Identity SA for ExternalDNS

@@ -17,8 +17,8 @@ spec:
         google:
           project: voyager-test-487719
         domainFilters:
-          - test-public.example.com
-          - test-private.example.com
+          - test-public.trave.lol
+          - test-private.trave.lol
         policy: sync
         serviceAccount:
           annotations:

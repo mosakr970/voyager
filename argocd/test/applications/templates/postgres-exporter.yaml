@@ -15,7 +15,7 @@ spec:
       values: |
         config:
           datasource:
-            host: db.test-private.example.com
+            host: db.test-private.trave.lol
             user: voyager
             database: voyager
             sslmode: require

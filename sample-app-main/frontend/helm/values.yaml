@@ -15,12 +15,12 @@ ingress:
   annotations:
     kubernetes.io/ingress.class: "gce"
   hosts:
-    - host: frontend.example.com
+    - host: frontend.trave.lol
       paths:
         - path: /
           pathType: Prefix
 
-backendUrl: "https://backend.example.com"
+backendUrl: "https://backend.trave.lol"
 
 nodeSelector:
   pool: main

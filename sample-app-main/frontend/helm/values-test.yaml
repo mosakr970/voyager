@@ -4,11 +4,11 @@ image:
   repository: europe-west1-docker.pkg.dev/voyager-shared-487719/voyager/frontend
   tag: "latest"
 
-backendUrl: "https://backend.test-public.example.com"
+backendUrl: "https://backend.test-public.trave.lol"
 
 ingress:
   hosts:
-    - host: frontend.test-public.example.com
+    - host: frontend.test-public.trave.lol
       paths:
         - path: /
           pathType: Prefix

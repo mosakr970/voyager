@@ -15,14 +15,14 @@ ingress:
   annotations:
     kubernetes.io/ingress.class: "gce"
   hosts:
-    - host: backend.example.com
+    - host: backend.trave.lol
       paths:
         - path: /
           pathType: Prefix
 
 env:
   POSTGRES_DB: "voyager"
-  POSTGRES_SERVER_HOST: "db.example.com"
+  POSTGRES_SERVER_HOST: "db.trave.lol"
   SERVER_PORT: ":8080"
   RUN_MIGRATION: "true"
 

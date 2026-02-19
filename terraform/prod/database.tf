@@ -75,7 +75,7 @@ resource "google_sql_user" "voyager" {
 
 # Private DNS record pointing to Cloud SQL private IP
 resource "google_dns_record_set" "db_private" {
-    name         = "db.prod-private.example.com."
+    name         = "db.prod-private.trave.lol."
     type         = "A"
     ttl          = 300
     project      = var.project_id

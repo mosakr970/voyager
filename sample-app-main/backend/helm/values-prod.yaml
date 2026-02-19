@@ -5,14 +5,14 @@ image:
 
 ingress:
   hosts:
-    - host: backend.prod-public.example.com
+    - host: backend.prod-public.trave.lol
       paths:
         - path: /
           pathType: Prefix
 
 env:
-  POSTGRES_SERVER_HOST: "db.prod-private.example.com"
-  CLIENT_URL: "https://www.example.com"
+  POSTGRES_SERVER_HOST: "db.prod-private.trave.lol"
+  CLIENT_URL: "https://www.trave.lol"
 
 externalSecrets:
   data:
