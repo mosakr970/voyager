@@ -2484,6 +2484,7 @@ argocd app create voyager-test-apps \
 
 # Verify all child apps appear
 argocd app list
+kubectl get applications -n argocd --no-headers
 ```
 
 **Expected apps after sync:**
