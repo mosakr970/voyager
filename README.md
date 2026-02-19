@@ -20,9 +20,9 @@ A full cloud migration of a sample web application (React + Go + PostgreSQL) to 
                         │  Registry    │   voyager-shared project
                         └──────┬───────┘
                                │
-              ┌────────────────┼────────────────┐
-              │                                  │
-     ┌────────▼─────────┐             ┌──────────▼────────┐
+              ┌────────────────┼──────────────────┐
+              │                                   │
+     ┌────────▼──────────┐             ┌──────────▼─────────┐
      │  TEST Cluster     │             │  PROD Cluster      │
      │  (single zone)    │             │  (3 zones, HA)     │
      │                   │             │                    │
@@ -115,7 +115,7 @@ Terraform installs ArgoCD on each cluster. ArgoCD then watches Git and deploys a
 ```bash
 # Test
 gcloud container clusters get-credentials voyager-test \
-  --zone europe-west1-b --project voyager-test-487719
+  --region europe-west1 --project voyager-test-487719
 
 # Prod
 gcloud container clusters get-credentials voyager-prod \
@@ -130,6 +130,9 @@ Add NS records at Namecheap pointing to GCP Cloud DNS name servers:
 |------|------|-------|
 | test-public | NS | ns-cloud-c1 through c4.googledomains.com |
 | prod-public | NS | ns-cloud-b1 through b4.googledomains.com |
+| www | A | 35.227.220.142 (prod frontend LB IP) |
+
+The `www` A record is needed because `www.trave.lol` is on the root domain, outside Cloud DNS zones.
 
 ## CI/CD Pipeline
 
@@ -141,18 +144,70 @@ The GitLab CI pipeline (`.gitlab-ci.yml`) runs on push to `main`:
 4. **Approval** — Manual gate (reviewer clicks approve in GitLab)
 5. **Deploy Prod** — Update image tags → ArgoCD auto-syncs to prod cluster
 
-## Monitoring Dashboard Access
+## Accessing Services
 
-Grafana runs inside the cluster on an internal service. Access via port-forward:
+### Public URLs (browser)
+| Service | Test | Prod |
+|---------|------|------|
+| Frontend | http://frontend.test-public.trave.lol | http://www.trave.lol |
+| Backend API | http://backend.test-public.trave.lol/api/ping | http://backend.prod-public.trave.lol/api/ping |
+
+### Internal Services (kubectl port-forward)
+ArgoCD, Grafana, and Prometheus use internal load balancers (no public access). To reach them:
 
 ```bash
-kubectl port-forward svc/grafana -n monitoring 3000:80
+# ArgoCD (test)
+kubectl port-forward svc/argocd-server -n argocd 8080:80 \
+  --context gke_voyager-test-487719_europe-west1_voyager-test
+# Open: http://localhost:8080  user: admin
+
+# ArgoCD (prod)
+kubectl port-forward svc/argocd-server -n argocd 8081:80 \
+  --context gke_voyager-prod-487719_europe-west1_voyager-prod
+# Open: http://localhost:8081  user: admin
+
+# Grafana (test)
+kubectl port-forward svc/grafana -n monitoring 3000:80 \
+  --context gke_voyager-test-487719_europe-west1_voyager-test
+# Open: http://localhost:3000  user: admin
+
+# Grafana (prod)
+kubectl port-forward svc/grafana -n monitoring 3001:80 \
+  --context gke_voyager-prod-487719_europe-west1_voyager-prod
+# Open: http://localhost:3001  user: admin
+
+# Prometheus (test)
+kubectl port-forward svc/kube-prometheus-stack-prometheus -n monitoring 9090:9090 \
+  --context gke_voyager-test-487719_europe-west1_voyager-test
+# Open: http://localhost:9090
 ```
+
+### Getting Passwords
+
+```bash
+# ArgoCD password (test)
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath="{.data.password}" \
+  --context gke_voyager-test-487719_europe-west1_voyager-test | base64 -d
+
+# ArgoCD password (prod)
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath="{.data.password}" \
+  --context gke_voyager-prod-487719_europe-west1_voyager-prod | base64 -d
+
+# Grafana password (both clusters)
+kubectl -n monitoring get secret grafana \
+  -o jsonpath="{.data.admin-password}" | base64 -d
+```
+
+## Monitoring
 
 **Dashboards included:**
 - Kubernetes cluster metrics (Prometheus)
+- Kubernetes pods overview (Prometheus)
 - PostgreSQL database metrics (Postgres Exporter)
 - Application logs (Loki)
+- Google Cloud Monitoring (Cloud SQL, GCE metrics)
 
 **Alerts:** Configured to send to Discord via webhook.
 

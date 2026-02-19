@@ -75,6 +75,10 @@ spec:
               gnetId: 13639
               revision: 2
               datasource: Loki
+            gcp-cloud-sql:
+              gnetId: 17914
+              revision: 1
+              datasource: Google Cloud Monitoring
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
