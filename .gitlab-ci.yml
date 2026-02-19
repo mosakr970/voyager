@@ -79,7 +79,7 @@ update-test-tags:
     - apk add --no-cache git
     - git config --global user.email "ci@gitlab.com"
     - git config --global user.name "GitLab CI"
-    - git remote set-url origin "https://ci-token:${CI_JOB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
+    - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
   script:
     - 'sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/backend/helm/values-test.yaml'
     - 'sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/frontend/helm/values-test.yaml'
@@ -112,7 +112,7 @@ update-prod-tags:
     - apk add --no-cache git
     - git config --global user.email "ci@gitlab.com"
     - git config --global user.name "GitLab CI"
-    - git remote set-url origin "https://ci-token:${CI_JOB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
+    - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
   script:
     - 'sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/backend/helm/values-prod.yaml'
     - 'sed -i "s/  tag: .*/  tag: \"$CI_COMMIT_SHORT_SHA\"/" sample-app-main/frontend/helm/values-prod.yaml'
