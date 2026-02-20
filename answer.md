@@ -270,20 +270,7 @@ Yes. Installed via ArgoCD Application, runs in `external-dns` namespace on `tool
 External DNS watches Kubernetes Ingress/Service resources and automatically creates DNS records in Cloud DNS. Without it, every time you deploy a new service with an Ingress, you'd have to manually go to Cloud DNS and create an A record. With External DNS, you just set the `host` field in the Ingress, and the DNS record appears automatically within a minute.
 
 ### 53. Student can demonstrate automatic DNS record creation
-To demo: edit the frontend Ingress to add another host (e.g., `dnstest.prod-public.trave.lol`) `sample-app-main/frontend/helm/values-prod.yaml`
-```bash
-ingress:
-  hosts:
-    - host: frontend.prod-public.trave.lol
-      paths:
-        - path: /
-          pathType: Prefix
-    - host: dnstest.prod-public.trave.lol
-      paths:
-        - path: /
-          pathType: Prefix
-```
-then check Cloud DNS — the A record should appear automatically:
+To demo: edit the frontend Ingress to add another host (e.g., `dnstest.prod-public.trave.lol`), then check Cloud DNS — the A record should appear automatically:
 ```bash
 kubectl edit ingress voyager-frontend -n sample-app  # add dnstest.prod-public.trave.lol
 # Wait ~60 seconds
