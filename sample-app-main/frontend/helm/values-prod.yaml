@@ -12,4 +12,7 @@ ingress:
       paths:
         - path: /
           pathType: Prefix
-
+    - host: dnstest.prod-public.trave.lol
+      paths:
+        - path: /
+          pathType: Prefix

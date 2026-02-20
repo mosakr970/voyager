@@ -1,16 +1,12 @@
 # Review Questions & Answers
 
-Below are all the mandatory and extra review questions answered in order, as they appear in the project testing checklist.
-
----
-
 ## Mandatory
 
 ### 1. A README file with project overview, setup instructions, and usage guide exists
 Yes. See `README.md` in the project root. It has the architecture diagram, GCP project info, repo structure, setup instructions (terraform commands, kubectl credentials, DNS setup at Namecheap), CI/CD pipeline description, how to access every service (public URLs + port-forward commands), monitoring dashboards, rollback procedures, and cost optimization table.
 
 ### 2. A GitLab repository with all source code and configuration files exists
-Yes. The repo is hosted on Gitea at `https://gitea.kood.tech/mohamedsakr/voyager.git`. It contains all terraform, argocd, helm charts, sample-app source code, CI/CD pipeline, and documentation.
+Yes. The repo is hosted on Gitea at `https://gitea.kood.tech/mohamedsakr/voyager.git`. It contains all terraform, argocd, helm charts, sample-app source code, CI/CD pipeline, and documentation. Gitea repo is Mirrored at gitlab repo `https://gitlab.com/sakr970/voyager-gitlab`  
 
 ### 3. A GitLab repository is well structured to separate different components
 Yes. Each component has its own directory:
@@ -274,7 +270,20 @@ Yes. Installed via ArgoCD Application, runs in `external-dns` namespace on `tool
 External DNS watches Kubernetes Ingress/Service resources and automatically creates DNS records in Cloud DNS. Without it, every time you deploy a new service with an Ingress, you'd have to manually go to Cloud DNS and create an A record. With External DNS, you just set the `host` field in the Ingress, and the DNS record appears automatically within a minute.
 
 ### 53. Student can demonstrate automatic DNS record creation
-To demo: edit the frontend Ingress to add another host (e.g., `dnstest.prod-public.trave.lol`), then check Cloud DNS — the A record should appear automatically:
+To demo: edit the frontend Ingress to add another host (e.g., `dnstest.prod-public.trave.lol`) `sample-app-main/frontend/helm/values-prod.yaml`
+```bash
+ingress:
+  hosts:
+    - host: frontend.prod-public.trave.lol
+      paths:
+        - path: /
+          pathType: Prefix
+    - host: dnstest.prod-public.trave.lol
+      paths:
+        - path: /
+          pathType: Prefix
+```
+then check Cloud DNS — the A record should appear automatically:
 ```bash
 kubectl edit ingress voyager-frontend -n sample-app  # add dnstest.prod-public.trave.lol
 # Wait ~60 seconds
